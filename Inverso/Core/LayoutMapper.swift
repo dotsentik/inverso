@@ -88,7 +88,8 @@ enum LayoutMapper {
                 Log.conversion.debug("detectSourceLayout: no characterMap for '\(layoutID, privacy: .public)'")
                 continue
             }
-            let score = text.filter { layoutChars.contains($0) }.count
+            var score = 0
+            for character in text where layoutChars.contains(character) { score += 1 }
             Log.conversion.debug(
                 "detectSourceLayout: layout '\(layoutID, privacy: .public)' score=\(score) for '\(text, privacy: .private)'"
             )

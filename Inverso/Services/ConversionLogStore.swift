@@ -585,6 +585,8 @@ private final class DatabaseBackend: @unchecked Sendable {
                 conversion_mode TEXT NOT NULL,
                 is_correct INTEGER
             );
+            -- Reading the log and trimming it after every insert both sort by time
+            CREATE INDEX IF NOT EXISTS idx_conversion_log_timestamp ON conversion_log(timestamp);
             """
 
         var errMsg: UnsafeMutablePointer<CChar>?

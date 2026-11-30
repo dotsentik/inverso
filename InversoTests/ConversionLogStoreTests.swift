@@ -198,6 +198,29 @@ final class ConversionLogStoreTests: XCTestCase {
         XCTAssertEqual(store.logs.map(\.inputText), ["second"])
     }
 
+    func testTrimAndReadUseTheTimestampIndex() async throws {
+        add("a")
+        await store.flush()
+        store.close()
+        await store.flush()
+
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(root.appendingPathComponent("log.sqlite").path, &db), SQLITE_OK)
+        defer { sqlite3_close(db) }
+        var plan = ""
+        let sql = """
+            EXPLAIN QUERY PLAN SELECT id FROM conversion_log ORDER BY timestamp DESC LIMIT 10;
+            """
+        var stmt: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(db, sql, -1, &stmt, nil), SQLITE_OK)
+        defer { sqlite3_finalize(stmt) }
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            plan += String(cString: sqlite3_column_text(stmt, 3)) + "\n"
+        }
+        XCTAssertTrue(plan.contains("idx_conversion_log_timestamp"), plan)
+        XCTAssertFalse(plan.contains("TEMP B-TREE"), plan)
+    }
+
     func testLogTrimsToLimitInOneOperation() async {
         store.loadIfNeeded()
         for index in 0..<5 {

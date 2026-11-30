@@ -161,17 +161,26 @@ struct AXSelectedTextAccess: SelectedTextAccess {
             CFGetTypeID(value) == AXUIElementGetTypeID()
         else { return nil }
         let element = unsafeDowncast(value, to: AXUIElement.self)
-        let role: String? = attribute(element, kAXRoleAttribute)
         let subrole: String? = attribute(element, kAXSubroleAttribute)
-        var pid: pid_t = 0
-        AXUIElementGetPid(element, &pid)
+        // Pid, app and role are only for the log: os_log evaluates them only when debug
+        // messages are collected, so a normal conversion makes no extra AX calls for them.
         Log.focus.debug(
-            "AX: focused element pid=\(pid) app=\(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "?", privacy: .public) role=\(role ?? "-", privacy: .public) subrole=\(subrole ?? "-", privacy: .public)"
+            "AX: focused element \(Self.describe(element), privacy: .public) subrole=\(subrole ?? "-", privacy: .public)"
         )
         if subrole == kAXSecureTextFieldSubrole as String {
             return nil
         }
         return element
+    }
+
+    /// "pid=… app=… role=…" of an element, for debug logging.
+    private static func describe(_ element: AXUIElement) -> String {
+        var pid: pid_t = 0
+        AXUIElementGetPid(element, &pid)
+        var role: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role)
+        let app = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "?"
+        return "pid=\(pid) app=\(app) role=\((role as? String) ?? "-")"
     }
 
     private func selectedRange(_ element: AXUIElement) -> NSRange? {

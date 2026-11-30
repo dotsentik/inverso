@@ -222,9 +222,14 @@ final class TextConverter {
             let token = tokens[index]
             guard token.containsLetter else { continue }
             let isTypedInSource = token.allSatisfy { !$0.isLetter || sourceCharacters.contains($0) }
-            let isCorrect =
-                index != lastWordIndex && isCorrectlyTyped(token, sourceID: sourceID, targetID: targetID)
-            guard isTypedInSource && !isCorrect && looksLikeWrongLayout(token) else {
+            // Cheapest check first; the last word was checked above and is never a correct word.
+            // The dictionary goes last: it is by far the slowest.
+            let isLastWord = index == lastWordIndex
+            guard
+                isTypedInSource
+                    && (isLastWord || looksLikeWrongLayout(token))
+                    && (isLastWord || !isCorrectlyTyped(token, sourceID: sourceID, targetID: targetID))
+            else {
                 Log.conversion.debug(
                     "findWrongLayoutBoundary: token[\(index)] '\(token, privacy: .private)' stops the run")
                 break
