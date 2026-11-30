@@ -19,6 +19,10 @@ final class InputSourceMonitor: ObservableObject {
         )
     }
 
+    deinit {
+        DistributedNotificationCenter.default().removeObserver(self)
+    }
+
     @objc private func selectedSourceDidChange() {
         currentLayoutID = KeyboardLayoutDetector.currentLayout()?.id
     }

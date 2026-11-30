@@ -164,6 +164,27 @@ final class ConversionLogStoreTests: XCTestCase {
         await oldStore.flush()
     }
 
+    func testFailedReopenClearsEntriesThatAreNoLongerOnDisk() async throws {
+        add("a")
+        await store.flush()
+        XCTAssertEqual(store.logs.map(\.inputText), ["a"])
+
+        // The reopen supersedes the close, so only its own snapshot can clear the list
+        let path = root.appendingPathComponent("log.sqlite")
+        store.close()
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(atPath: path.path + suffix)
+        }
+        let target = root.appendingPathComponent("other-file")
+        FileManager.default.createFile(atPath: target.path, contents: nil)
+        try FileManager.default.createSymbolicLink(at: path, withDestinationURL: target)
+        store.loadIfNeeded()
+        await store.flush()
+
+        XCTAssertTrue(store.logs.isEmpty)
+        XCTAssertFalse(store.isDatabaseOpen)
+    }
+
     func testDeleteRightAfterLogDoesNotResurrectEntry() async throws {
         store.loadIfNeeded()
         add("first")

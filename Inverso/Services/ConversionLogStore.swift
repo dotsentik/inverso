@@ -316,7 +316,10 @@ private final class DatabaseBackend: @unchecked Sendable {
     func load(completion: @escaping @MainActor @Sendable ([ConversionLog]) -> Void) {
         hasDispatchedWork = true
         queue.async {
-            guard let db = self.openIfNeeded() else { return }
+            guard let db = self.openIfNeeded() else {
+                self.deliver(isOpen: false) { completion([]) }
+                return
+            }
             let entries = self.fetchAll(db: db)
             self.deliver(isOpen: true) { completion(entries) }
         }
@@ -359,7 +362,11 @@ private final class DatabaseBackend: @unchecked Sendable {
     ) {
         hasDispatchedWork = true
         queue.async {
-            guard let db = self.openIfNeeded() else { return }
+            // Without a database nothing is stored: drop the optimistic edits on the main actor
+            guard let db = self.openIfNeeded() else {
+                self.deliver(isOpen: false) { completion([]) }
+                return
+            }
             work(db)
             let entries = self.fetchAll(db: db)
             self.deliver(isOpen: true) { completion(entries) }
@@ -378,7 +385,10 @@ private final class DatabaseBackend: @unchecked Sendable {
     ) {
         hasDispatchedWork = true
         queue.async {
-            guard let db = self.openIfNeeded() else { return }
+            guard let db = self.openIfNeeded() else {
+                self.deliver(isOpen: false) { completion(InsertResult(row: nil)) }
+                return
+            }
             let row = self.insertRow(
                 db: db, timestamp: timestamp, inputText: inputText, outputText: outputText,
                 sourceLayout: sourceLayout, targetLayout: targetLayout, conversionMode: conversionMode)

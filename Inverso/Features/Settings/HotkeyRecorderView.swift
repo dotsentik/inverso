@@ -82,6 +82,8 @@ struct HotkeyRecorderView: View {
     }
 
     private func startRecording() {
+        // Never leave a second monitor behind
+        stopRecording()
         isRecording = true
         rejection = nil
         // The hotkey tap would swallow the current shortcut before this monitor sees it.

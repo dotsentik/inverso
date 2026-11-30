@@ -61,7 +61,11 @@ final class ConversionHUD: FeedbackProviding {
         if panel.isVisible && panel.alphaValue > 0 {
             // Already on screen: just swap the text, no second entrance animation
             panel.setFrame(finalFrame, display: true)
-            panel.alphaValue = 1
+            // Through the animator: a plain assignment does not stop a fade-out already running
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0
+                panel.animator().alphaValue = 1
+            }
         } else {
             let startFrame = reduceMotion ? finalFrame : finalFrame.offsetBy(dx: 0, dy: Self.slideDistance)
             panel.setFrame(startFrame, display: false)
